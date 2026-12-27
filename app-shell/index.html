@@ -1193,6 +1193,8 @@
         const player = new Audio();
         player.preload = 'auto';
         let seq = 0;
+        let activeToken = 0;
+        let activeUtter = null;
         let currentRate = 1.0;
         let preferredVoice = null;
 
@@ -1220,8 +1222,19 @@
 
         player.addEventListener('loadedmetadata', applyRate);
 
-        function speakTTS(text, slow) {
-          if (!text || !('speechSynthesis' in window)) return;
+        function emitDone(token, reason) {
+          if (!token || activeToken !== token) return;
+          activeToken = 0;
+          postToEpisode({ type: 'SHELL_AUDIO_DONE', token, reason });
+        }
+
+        function speakTTS(text, slow, mySeq) {
+          if (!text || !('speechSynthesis' in window)) {
+            window.setTimeout(() => {
+              if (mySeq === seq) emitDone(mySeq, 'error');
+            }, 0);
+            return;
+          }
           try {
             const utter = new SpeechSynthesisUtterance(text);
             utter.lang = 'zh-CN';
@@ -1229,13 +1242,32 @@
             utter.rate = slow ? 0.76 : 0.88;
             utter.pitch = 1.12;
             utter.volume = 1;
+            utter.onend = () => {
+              if (activeUtter === utter) activeUtter = null;
+              if (mySeq === seq) emitDone(mySeq, 'ended');
+            };
+            utter.onerror = () => {
+              if (activeUtter === utter) activeUtter = null;
+              if (mySeq === seq) emitDone(mySeq, 'error');
+            };
+            activeUtter = utter;
             window.speechSynthesis.speak(utter);
-          } catch (e) {}
+          } catch (e) {
+            activeUtter = null;
+            window.setTimeout(() => {
+              if (mySeq === seq) emitDone(mySeq, 'error');
+            }, 0);
+          }
         }
 
         function stop() {
+          if (activeToken > 0) {
+            emitDone(activeToken, 'stopped');
+          }
           seq += 1;
+          activeUtter = null;
           player.onerror = null;
+          player.onended = null;
           try {
             player.pause();
             player.currentTime = 0;
@@ -1247,10 +1279,12 @@
 
         function unlock() {
           // Unmuted silent WAV prime inside user gesture; repeatable so a prior failure never latches
+          if (activeToken > 0) return;
           const unlockSeq = seq;
           try {
             player.muted = false;
             player.onerror = null;
+            player.onended = null;
             player.src = SILENT_WAV_URI;
             const p = player.play();
             if (p && typeof p.then === 'function') {
@@ -1268,28 +1302,37 @@
 
         function playClip(src, rate, fallbackText, fallbackSlow) {
           if (!STATE.currentEpisode || STATE.eye.locked || STATE.parentOpen || document.hidden) {
-            return;
+            return 0;
           }
           stop();
           const mySeq = seq;
+          activeToken = mySeq;
           if (!src) {
-            speakTTS(fallbackText, Boolean(fallbackSlow));
-            return;
+            speakTTS(fallbackText, Boolean(fallbackSlow), mySeq);
+            return mySeq;
           }
           let fellBack = false;
           const fallbackOnce = (err) => {
             if (fellBack || mySeq !== seq) return;
-            if (err && err.name === 'AbortError') return;
+            if (err && err.name === 'AbortError') {
+              emitDone(mySeq, 'error');
+              return;
+            }
             fellBack = true;
             player.onerror = null;
+            player.onended = null;
             try { player.pause(); } catch (e) {}
-            speakTTS(fallbackText, Boolean(fallbackSlow));
+            speakTTS(fallbackText, Boolean(fallbackSlow), mySeq);
           };
           try {
             currentRate = typeof rate === 'number' ? rate : 1.0;
             player.muted = false;
             player.src = src;
             applyRate();
+            player.onended = () => {
+              if (mySeq !== seq) return;
+              emitDone(mySeq, 'ended');
+            };
             player.onerror = () => fallbackOnce();
             const p = player.play();
             if (p && typeof p.then === 'function') {
@@ -1304,6 +1347,7 @@
           } catch (e) {
             fallbackOnce(e);
           }
+          return mySeq;
         }
 
         return { unlock, playClip, stop };
@@ -1619,10 +1663,10 @@
         STATE.settings = Object.assign({}, STATE.settings, patch);
         saveJson(STORAGE_KEYS.settings, STATE.settings);
         renderSettingsUI();
-        if (!STATE.settings.voiceEnabled) ShellAudio.stop();
         if (pushToEpisode !== false) {
           postToEpisode({ type: 'SHELL_SETTINGS_SYNC', settings: getEpisodeSettingsPayload() });
         }
+        if (!STATE.settings.voiceEnabled) ShellAudio.stop();
       }
 
       function getEpisodeSettingsPayload() {
@@ -1870,7 +1914,7 @@
        * ===================================================================== */
       async function loadCatalog(forceRefresh) {
         try {
-          const res = await fetch('./catalog.json', { cache: forceRefresh ? 'no-cache' : 'default' });
+          const res = await fetch('./catalog.json', { cache: 'no-cache' });
           if (!res.ok) throw new Error('Catalog HTTP ' + res.status);
           const isFallback = res.headers.get('X-Catalog-Fallback') === '1';
           const data = await res.json();

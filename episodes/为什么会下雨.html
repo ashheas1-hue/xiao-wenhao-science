@@ -1419,11 +1419,57 @@
         }, IDLE_HINT_MS);
       }
 
+      let transitionSeq = 0;
+
       function clearAllTimers() {
+        transitionSeq += 1;
         STATE.timers.forEach((id) => window.clearTimeout(id));
         STATE.timers = [];
         clearSunTimer();
         clearIdleHint();
+      }
+
+      /* Advance story step only after BOTH minAnimMs AND voiceover finish (+ gentle breath) */
+      function advanceAfterSpeech(text, hookKey, minAnimMs, onAdvance) {
+        const myTransId = transitionSeq;
+        let animDone = false;
+        let speechDone = !STATE.voiceEnabled;
+        let advanced = false;
+        const BREATH_MS = 450;
+
+        function tryAdvance() {
+          if (advanced || STATE.paused || transitionSeq !== myTransId) return;
+          if (animDone && speechDone) {
+            advanced = true;
+            onAdvance();
+          }
+        }
+
+        later(() => {
+          animDone = true;
+          tryAdvance();
+        }, minAnimMs);
+
+        const maxWaitMs = Math.max(minAnimMs + 7500, 12000);
+        later(() => {
+          if (!advanced && !STATE.paused && transitionSeq === myTransId) {
+            advanced = true;
+            onAdvance();
+          }
+        }, maxWaitMs);
+
+        Narrator.speak(text, hookKey, (reason) => {
+          if (reason === 'stopped' || advanced || STATE.paused || transitionSeq !== myTransId) return;
+          if (reason === 'muted') {
+            speechDone = true;
+            tryAdvance();
+            return;
+          }
+          later(() => {
+            speechDone = true;
+            tryAdvance();
+          }, reason === 'ended' ? BREATH_MS : 1200);
+        });
       }
 
       /* =====================================================================
@@ -1595,6 +1641,36 @@
         let speakSeq = 0;
         let audioUnlocked = false;
         let currentRate = 1.0;
+        let activeShellToken = null;
+        let activeUtter = null;
+        let doneCallback = null;
+
+        function resolveCurrent(reason) {
+          const cb = doneCallback;
+          doneCallback = null;
+          activeShellToken = null;
+          if (cb) {
+            try { cb(reason); } catch (e) {}
+          }
+        }
+
+        window.addEventListener('message', (e) => {
+          if (e.source !== window.parent) return;
+          if (
+            window.location.origin &&
+            window.location.origin !== 'null' &&
+            e.origin &&
+            e.origin !== 'null' &&
+            e.origin !== window.location.origin
+          ) {
+            return;
+          }
+          const msg = e.data;
+          if (!msg || typeof msg !== 'object' || msg.type !== 'SHELL_AUDIO_DONE') return;
+          if (activeShellToken !== null && msg.token === activeShellToken) {
+            resolveCurrent(msg.reason || 'ended');
+          }
+        });
 
         function pickVoice() {
           if (!('speechSynthesis' in window)) return;
@@ -1647,13 +1723,15 @@
           }
         }
 
-        function stop() {
+        function stop(reason) {
           speakSeq += 1;
+          activeUtter = null;
           const shellAudio = getShellAudio();
           if (shellAudio) {
             shellAudio.stop();
           }
           player.onerror = null;
+          player.onended = null;
           try {
             player.pause();
             player.currentTime = 0;
@@ -1661,10 +1739,16 @@
           if ('speechSynthesis' in window) {
             try { window.speechSynthesis.cancel(); } catch (e) {}
           }
+          resolveCurrent(reason || 'stopped');
         }
 
-        function speakWithTTS(text) {
-          if (!('speechSynthesis' in window)) return;
+        function speakWithTTS(text, seq) {
+          if (!('speechSynthesis' in window) || !text) {
+            window.setTimeout(() => {
+              if (seq === speakSeq) resolveCurrent('error');
+            }, 0);
+            return;
+          }
           try {
             const utter = new SpeechSynthesisUtterance(text);
             utter.lang = 'zh-CN';
@@ -1672,15 +1756,41 @@
             utter.rate = STATE.speechSlow ? 0.76 : 0.88;
             utter.pitch = 1.12;
             utter.volume = 1;
+            utter.onend = () => {
+              if (activeUtter === utter) activeUtter = null;
+              if (seq === speakSeq) resolveCurrent('ended');
+            };
+            utter.onerror = () => {
+              if (activeUtter === utter) activeUtter = null;
+              if (seq === speakSeq) resolveCurrent('error');
+            };
+            activeUtter = utter;
             window.speechSynthesis.speak(utter);
-          } catch (e) {}
+          } catch (e) {
+            activeUtter = null;
+            window.setTimeout(() => {
+              if (seq === speakSeq) resolveCurrent('error');
+            }, 0);
+          }
         }
 
-        function speak(text, hookKey) {
+        function speak(text, hookKey, onDone) {
           STATE.lastSpokenText = text;
           STATE.lastHookKey = hookKey || '';
           DOM.subtitleBar.textContent = text;
-          if (!STATE.voiceEnabled || STATE.paused) return;
+          if (!STATE.voiceEnabled || STATE.paused) {
+            if (typeof onDone === 'function') {
+              const reason = STATE.paused ? 'stopped' : 'muted';
+              window.setTimeout(() => {
+                try { onDone(reason); } catch (e) {}
+              }, 0);
+            }
+            return;
+          }
+
+          stop('stopped');
+          const seq = speakSeq;
+          doneCallback = typeof onDone === 'function' ? onDone : null;
 
           const scopedKey = hookKey ? STATE.ageMode + ':' + hookKey : '';
           const clipSrc =
@@ -1690,22 +1800,35 @@
 
           const shellAudio = getShellAudio();
           if (shellAudio) {
-            shellAudio.playClip(clipSrc, STATE.speechSlow ? 0.88 : 1.0, text, STATE.speechSlow);
+            const token = shellAudio.playClip(clipSrc, STATE.speechSlow ? 0.88 : 1.0, text, STATE.speechSlow);
+            if (typeof token === 'number' && token > 0) {
+              activeShellToken = token;
+            } else if (token === 0) {
+              window.setTimeout(() => {
+                if (seq === speakSeq) resolveCurrent('blocked');
+              }, 0);
+            } else if (doneCallback) {
+              const estMs = Math.max(2600, Math.round((text.length * 260 + 900) / (STATE.speechSlow ? 0.88 : 1.0)));
+              later(() => {
+                if (seq === speakSeq) resolveCurrent('ended');
+              }, estMs);
+            }
             return;
           }
-
-          stop();
-          const seq = speakSeq;
 
           if (clipSrc) {
             let fellBack = false;
             const fallbackOnce = (err) => {
               if (fellBack || seq !== speakSeq) return;
-              if (err && err.name === 'AbortError') return;
+              if (err && err.name === 'AbortError') {
+                resolveCurrent('error');
+                return;
+              }
               fellBack = true;
               player.onerror = null;
+              player.onended = null;
               try { player.pause(); } catch (_) {}
-              speakWithTTS(text);
+              speakWithTTS(text, seq);
             };
 
             try {
@@ -1713,6 +1836,9 @@
               player.muted = false;
               player.src = clipSrc;
               applyPlayerRate();
+              player.onended = () => {
+                if (seq === speakSeq) resolveCurrent('ended');
+              };
               player.onerror = () => fallbackOnce();
               const playPromise = player.play();
               if (playPromise && typeof playPromise.then === 'function') {
@@ -1731,7 +1857,7 @@
             }
           }
 
-          speakWithTTS(text);
+          speakWithTTS(text, seq);
         }
 
         return { unlock, speak, stop };
@@ -2187,11 +2313,9 @@
           spawnVapor(13, 555, 165);
           later(() => SFX.bubble(0), 350);
           later(() => SFX.bubble(0.12), 700);
-          Narrator.speak(COPY[STATE.ageMode].steps[0].after, 'step0_after');
-
-          later(() => {
+          advanceAfterSpeech(COPY[STATE.ageMode].steps[0].after, 'step0_after', 2400, () => {
             enterStep(1, false);
-          }, 3400);
+          });
           return;
         }
 
@@ -2257,10 +2381,9 @@
           DOM.coolBreeze.setAttribute('opacity', '0');
           updateCloudAppearance(true, 0);
           spawnSparkles(555, 165, 10);
-          Narrator.speak(COPY[STATE.ageMode].steps[1].after, 'step1_after');
-          later(() => {
+          advanceAfterSpeech(COPY[STATE.ageMode].steps[1].after, 'step1_after', 2400, () => {
             enterStep(2, false);
-          }, 3500);
+          });
           return;
         }
 
@@ -2285,7 +2408,7 @@
             Narrator.speak(COPY[STATE.ageMode].steps[2].mid, 'step2_mid');
             later(() => {
               STATE.step2Cooldown = false;
-            }, 600);
+            }, 1500);
             return;
           }
 
@@ -2296,10 +2419,9 @@
           setSkyMood('rainy');
           updateCloudAppearance(true, 2);
           spawnSparkles(555, 165, 8);
-          Narrator.speak(COPY[STATE.ageMode].steps[2].after, 'step2_after');
-          later(() => {
+          advanceAfterSpeech(COPY[STATE.ageMode].steps[2].after, 'step2_after', 2400, () => {
             enterStep(3, false);
-          }, 3600);
+          });
           return;
         }
 
@@ -2316,7 +2438,6 @@
           pulseNode(DOM.cloudBounce);
           SFX.rainShower();
           spawnRain(2500);
-          Narrator.speak(COPY[STATE.ageMode].steps[3].after, 'step3_after');
 
           later(() => {
             setFlowerBloomed(true);
@@ -2334,10 +2455,10 @@
             SFX.celebrate();
           }, 2800);
 
-          later(() => {
+          advanceAfterSpeech(COPY[STATE.ageMode].steps[3].after, 'step3_after', 3800, () => {
             emitCompleted();
             enterStep(4, false);
-          }, 4600);
+          });
           return;
         }
 
@@ -2474,12 +2595,12 @@
       function applySettings(patch, opts) {
         const fromShell = Boolean(opts && opts.fromShell);
         const prevAge = STATE.ageMode;
+        const prevVoice = STATE.voiceEnabled;
         if (patch && (patch.ageMode === '1-3' || patch.ageMode === '3-5')) {
           STATE.ageMode = patch.ageMode;
         }
         if (patch && typeof patch.voiceEnabled === 'boolean') {
           STATE.voiceEnabled = patch.voiceEnabled;
-          if (!STATE.voiceEnabled) Narrator.stop();
         }
         if (patch && typeof patch.sfxEnabled === 'boolean') {
           STATE.sfxEnabled = patch.sfxEnabled;
@@ -2492,8 +2613,10 @@
         }
         syncSettingsButtons();
 
-        if (STATE.started && STATE.ageMode !== prevAge) {
-          Narrator.stop();
+        const voiceDisabled = prevVoice && !STATE.voiceEnabled;
+        const ageChanged = STATE.started && STATE.ageMode !== prevAge;
+
+        if (ageChanged) {
           const cloudVisible = STATE.step >= 2 || (STATE.step === 1 && STATE.stepBusy);
           updateCloudAppearance(cloudVisible, STATE.cloudCharge);
           if (!STATE.stepBusy) {
@@ -2502,6 +2625,9 @@
             STATE.lastHookKey = STATE.step < 4 ? 'step' + STATE.step + '_prompt' : 'sandbox_intro';
             DOM.subtitleBar.textContent = text;
           }
+        }
+        if (voiceDisabled || ageChanged) {
+          Narrator.stop('muted');
         }
         if (!fromShell) emitSettingsChanged();
       }
@@ -2645,7 +2771,7 @@
       DOM.hitFlower.addEventListener('click', onTapFlower);
 
       DOM.repeatVoiceBtn.addEventListener('click', () => {
-        if (!STATE.started) return;
+        if (!STATE.started || STATE.paused || STATE.stepBusy) return;
         SFX.unlock();
         scheduleIdleHint();
         if (STATE.lastSpokenText) {
@@ -2654,7 +2780,7 @@
       });
 
       DOM.restartBtn.addEventListener('click', () => {
-        if (!STATE.started) return;
+        if (!STATE.started || STATE.paused) return;
         SFX.unlock();
         SFX.boing();
         enterStep(0, false);
@@ -2662,7 +2788,7 @@
 
       DOM.stepDots.forEach((btn) => {
         btn.addEventListener('click', () => {
-          if (!STATE.started) return;
+          if (!STATE.started || STATE.paused) return;
           SFX.unlock();
           SFX.boing();
           enterStep(Number(btn.dataset.step), false);
