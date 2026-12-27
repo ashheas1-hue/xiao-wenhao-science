@@ -1,0 +1,3 @@
+# Keep git diffs fast for single-file episodes containing embedded Base64 MP3s
+episodes/*.html -diff
+*.png binary

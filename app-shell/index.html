@@ -1,0 +1,2349 @@
+<!DOCTYPE html>
+<html lang="zh-CN" id="xiao-wenhao-shell">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#FFF8EC" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="小问号科学屋" />
+  <title>小问号科学屋｜1–5岁互动科普绘本馆</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <style>
+    :root {
+      --bg-paper: #FFF8EC;
+      --bg-card: #FFFDF8;
+      --ink-main: #3A4652;
+      --ink-soft: #6C7A89;
+      --sun-gold: #FFCA4B;
+      --sun-warm: #FFA834;
+      --sky-accent: #5BB6E8;
+      --meadow-green: #69C25F;
+      --coral-soft: #FF8A6B;
+      --shadow-card: 0 10px 26px rgba(72, 92, 112, 0.10);
+      --radius-lg: 24px;
+      --radius-pill: 999px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      background: var(--bg-paper);
+      color: var(--ink-main);
+      overscroll-behavior: none;
+      font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Rounded Mplus 1c", system-ui, -apple-system, sans-serif;
+    }
+
+    /* WeChat / QQ WebView hint banner */
+    .webview-banner {
+      display: none;
+      background: #FFF0C2;
+      border-bottom: 2px solid #F6D27E;
+      color: #6B4700;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .webview-banner.show {
+      display: flex;
+    }
+
+    .webview-banner button {
+      border: none;
+      background: #FFCA4B;
+      color: #5A3B00;
+      border-radius: var(--radius-pill);
+      padding: 4px 10px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* Bookshelf Container */
+    .bookshelf-shell {
+      min-height: 100dvh;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding:
+        max(14px, env(safe-area-inset-top))
+        max(16px, env(safe-area-inset-right))
+        max(26px, env(safe-area-inset-bottom))
+        max(16px, env(safe-area-inset-left));
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Header */
+    .shelf-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-logo {
+      width: 48px;
+      height: 48px;
+      border-radius: 15px;
+      box-shadow: 0 6px 14px rgba(255, 168, 52, 0.25);
+      flex-shrink: 0;
+    }
+
+    .brand-text h1 {
+      margin: 0;
+      font-size: clamp(20px, 3vw, 26px);
+      line-height: 1.2;
+      color: var(--ink-main);
+    }
+
+    .brand-sub-row {
+      margin-top: 3px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill-stat {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: var(--radius-pill);
+      background: #FFF1CC;
+      color: #7D5200;
+    }
+
+    .pill-age {
+      background: #E5F4FD;
+      color: #1F5B7D;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Long-press button (shared style for Parent Center & Home button) */
+    .hold-btn-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .hold-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 2px solid #E8DEC8;
+      background: rgba(255, 253, 248, 0.94);
+      color: var(--ink-soft);
+      border-radius: var(--radius-pill);
+      padding: 8px 15px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      overflow: hidden;
+      touch-action: none;
+      -webkit-touch-callout: none;
+      box-shadow: 0 4px 12px rgba(72, 92, 112, 0.08);
+    }
+
+    .hold-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 0%;
+      background: rgba(255, 202, 75, 0.45);
+      pointer-events: none;
+    }
+
+    .hold-btn span {
+      position: relative;
+      z-index: 1;
+    }
+
+    .hold-toast {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 8px);
+      background: var(--ink-main);
+      color: #FFFDF8;
+      font-size: 12px;
+      padding: 6px 12px;
+      border-radius: 12px;
+      white-space: nowrap;
+      opacity: 0;
+      transform: translateY(-4px);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 60;
+    }
+
+    .hold-toast.left-align {
+      right: auto;
+      left: 0;
+    }
+
+    .hold-toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Category Tabs */
+    .category-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      overflow-x: auto;
+      padding: 4px 2px 6px;
+      scrollbar-width: none;
+    }
+
+    .category-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .cat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 2px solid #EDE2CC;
+      background: var(--bg-card);
+      color: var(--ink-main);
+      border-radius: var(--radius-pill);
+      padding: 10px 18px;
+      font-size: 16px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(72, 92, 112, 0.06);
+      transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .cat-pill:active {
+      transform: scale(0.95);
+    }
+
+    .cat-pill.active {
+      background: #FFE599;
+      border-color: #F5B83D;
+      color: #5C3A00;
+    }
+
+    /* Episode Card Grid */
+    .episode-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr));
+      gap: 18px;
+      align-items: start;
+    }
+
+    .ep-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-card);
+      border: 4px solid #FFFDF8;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+      cursor: pointer;
+      text-align: left;
+      padding: 0;
+      transition: transform 0.18s cubic-bezier(0.22, 1.35, 0.36, 1), box-shadow 0.18s ease;
+    }
+
+    .ep-card:active {
+      transform: scale(0.96);
+    }
+
+    .ep-cover-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: #E8F6FF;
+      overflow: hidden;
+    }
+
+    .ep-cover-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .badge-offline {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(232, 248, 227, 0.94);
+      border: 1.5px solid #8AD47D;
+      color: #245B1A;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+      display: none;
+    }
+
+    .badge-offline.cached {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .badge-star {
+      position: absolute;
+      top: 8px;
+      right: 10px;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: rgba(255, 253, 248, 0.92);
+      box-shadow: 0 4px 10px rgba(72, 92, 112, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      opacity: 0.32;
+      filter: grayscale(1);
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+
+    .badge-star.earned {
+      opacity: 1;
+      filter: none;
+      transform: scale(1.06);
+    }
+
+    .ep-card-footer {
+      padding: 14px 16px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .ep-title {
+      margin: 0;
+      font-size: clamp(18px, 2.3vw, 21px);
+      font-weight: 800;
+      color: var(--ink-main);
+      line-height: 1.3;
+    }
+
+    .ep-play-chip {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: #FFE599;
+      color: #6B4300;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      background: var(--bg-card);
+      border: 2px dashed #E5D7BC;
+      border-radius: var(--radius-lg);
+      padding: 36px 20px;
+      text-align: center;
+      color: var(--ink-soft);
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    /* Friendly offline notice popup (shown on shelf without pushing history) */
+    .notice-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(45, 58, 71, 0.42);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 80;
+    }
+
+    .notice-backdrop.open {
+      display: flex;
+    }
+
+    .notice-card {
+      width: min(380px, 100%);
+      background: var(--bg-card);
+      border: 4px solid #FFE8AC;
+      border-radius: 28px;
+      padding: 24px 22px;
+      text-align: center;
+      box-shadow: 0 20px 44px rgba(45, 58, 71, 0.2);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .notice-card .big-emoji {
+      font-size: 46px;
+      line-height: 1;
+    }
+
+    .notice-card h3 {
+      margin: 0;
+      font-size: 20px;
+    }
+
+    .notice-card p {
+      margin: 0;
+      font-size: 14.5px;
+      color: var(--ink-soft);
+      line-height: 1.55;
+    }
+
+    .notice-btn {
+      margin-top: 6px;
+      border: none;
+      background: #FFCA4B;
+      color: #5A3600;
+      border-radius: var(--radius-pill);
+      padding: 11px 28px;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* Fullscreen Episode Player Stage (handles Android safe-area insets cleanly) */
+    .player-stage {
+      position: fixed;
+      inset: 0;
+      background: var(--bg-paper);
+      padding:
+        env(safe-area-inset-top)
+        env(safe-area-inset-right)
+        env(safe-area-inset-bottom)
+        env(safe-area-inset-left);
+      z-index: 40;
+      display: none;
+    }
+
+    .player-stage.open {
+      display: block;
+    }
+
+    .player-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+
+    .episode-frame {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: block;
+      background: var(--bg-paper);
+    }
+
+    /* Top-left Home Return Button (pure 0.7s hold, clear of Android back edge) */
+    .home-btn-anchor {
+      position: absolute;
+      top: 10px;
+      left: 16px;
+      z-index: 50;
+    }
+
+    .home-hold-btn {
+      min-width: 56px;
+      height: 42px;
+      padding: 0 13px;
+      border: 2px solid #E8DEC8;
+      background: rgba(255, 253, 248, 0.94);
+      color: var(--ink-main);
+      font-size: 18px;
+    }
+
+    /* Loading / Error Overlay inside Player Stage */
+    .player-loading {
+      position: absolute;
+      inset: 0;
+      background: rgba(255, 248, 236, 0.96);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 24px;
+      text-align: center;
+      z-index: 45;
+    }
+
+    .player-loading.show {
+      display: flex;
+    }
+
+    .loading-emoji {
+      font-size: 52px;
+      animation: gentleBounce 1.4s ease-in-out infinite;
+    }
+
+    .loading-title {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 800;
+    }
+
+    .loading-sub {
+      margin: 0;
+      font-size: 14.5px;
+      color: var(--ink-soft);
+      max-width: 320px;
+      line-height: 1.5;
+    }
+
+    .loading-btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .btn-primary {
+      border: none;
+      background: #FFCA4B;
+      color: #5A3600;
+      border-radius: var(--radius-pill);
+      padding: 10px 22px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn-secondary {
+      border: 2px solid #E5D9C3;
+      background: #FFFDF8;
+      color: var(--ink-main);
+      border-radius: var(--radius-pill);
+      padding: 10px 20px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    @keyframes gentleBounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+
+    /* Parent Center Drawer */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(45, 58, 71, 0.44);
+      display: flex;
+      justify-content: flex-end;
+      z-index: 70;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .parent-drawer {
+      width: min(450px, 94vw);
+      height: 100%;
+      background: var(--bg-card);
+      padding:
+        max(20px, env(safe-area-inset-top))
+        max(20px, env(safe-area-inset-right))
+        max(28px, env(safe-area-inset-bottom))
+        20px;
+      overflow-y: auto;
+      box-shadow: -8px 0 32px rgba(0, 0, 0, 0.15);
+      transform: translateX(100%);
+      transition: transform 0.26s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .drawer-backdrop.open .parent-drawer {
+      transform: translateX(0);
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2px solid #F1E8D7;
+      padding-bottom: 12px;
+    }
+
+    .drawer-header h2 {
+      margin: 0;
+      font-size: 19px;
+    }
+
+    .drawer-close {
+      border: none;
+      background: #F1E8D7;
+      color: var(--ink-main);
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .drawer-section {
+      background: #FFF9EE;
+      border: 1px solid #EFE4CC;
+      border-radius: 18px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .drawer-section h3 {
+      margin: 0;
+      font-size: 15px;
+      color: #6B4700;
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 14px;
+      flex-wrap: wrap;
+    }
+
+    .pill-group {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .toggle-pill {
+      border: 2px solid #E2D6BE;
+      background: #FFFFFF;
+      color: var(--ink-soft);
+      border-radius: var(--radius-pill);
+      padding: 5px 13px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .toggle-pill.on {
+      border-color: #7EC86F;
+      background: #E8F8E3;
+      color: #265D1D;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      border-radius: var(--radius-pill);
+      background: #EDE3CF;
+      overflow: hidden;
+      display: none;
+    }
+
+    .progress-track.show {
+      display: block;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #7EC86F, #4FAEE8);
+      transition: width 0.25s ease;
+    }
+
+    .muted-note {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--ink-soft);
+      line-height: 1.55;
+    }
+
+    .drawer-action-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .drawer-btn {
+      flex: 1 1 140px;
+      border: none;
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .drawer-btn.primary {
+      background: #FFCA4B;
+      color: #5A3600;
+    }
+
+    .drawer-btn.secondary {
+      background: #E6F3FB;
+      color: #1F5B7D;
+    }
+
+    .drawer-btn.danger {
+      background: #FFEBE5;
+      color: #8A331C;
+    }
+
+    /* Fullscreen Eye-Rest Lock Overlay */
+    .eye-lock-overlay {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(180deg, #25334A 0%, #344966 100%);
+      color: #FFF9EE;
+      z-index: 100;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      gap: 16px;
+    }
+
+    .eye-lock-overlay.open {
+      display: flex;
+    }
+
+    .eye-lock-moon {
+      font-size: 68px;
+      line-height: 1;
+    }
+
+    .eye-lock-overlay h2 {
+      margin: 0;
+      font-size: clamp(24px, 4vw, 32px);
+    }
+
+    .eye-lock-overlay p {
+      margin: 0;
+      max-width: 380px;
+      font-size: 15px;
+      color: #D6E3F5;
+      line-height: 1.6;
+    }
+
+    .math-gate {
+      margin-top: 10px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 22px;
+      padding: 18px 22px;
+      width: min(340px, 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .math-label {
+      font-size: 13px;
+      color: #C7D7ED;
+    }
+
+    .math-question {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: 1px;
+    }
+
+    .math-choices {
+      display: flex;
+      gap: 12px;
+      width: 100%;
+      justify-content: center;
+    }
+
+    .math-choice-btn {
+      flex: 1 1 0;
+      min-height: 52px;
+      border: 2px solid rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.14);
+      color: #FFFDF8;
+      border-radius: 16px;
+      font-size: 20px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    .math-choice-btn:active {
+      transform: scale(0.95);
+    }
+
+    .math-choice-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .math-feedback {
+      min-height: 18px;
+      font-size: 13px;
+      color: #FFD68A;
+    }
+
+    @media (max-width: 560px) {
+      .bookshelf-shell {
+        gap: 12px;
+      }
+      .brand-logo {
+        width: 42px;
+        height: 42px;
+      }
+      .cat-pill {
+        padding: 8px 14px;
+        font-size: 14.5px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- WeChat / QQ WebView gentle redirect hint -->
+  <div class="webview-banner" id="webviewBanner">
+    <span>💡 建议点右上角选择“在浏览器打开”（Chrome / Edge），可添加到桌面全屏离线玩</span>
+    <button type="button" id="dismissWebviewBanner">知道了</button>
+  </div>
+
+  <!-- Bookshelf Home Screen -->
+  <div class="bookshelf-shell" id="bookshelfShell">
+    <header class="shelf-header">
+      <div class="brand-group">
+        <img class="brand-logo" src="./icons/icon-192.png" alt="小问号科学屋图标" />
+        <div class="brand-text">
+          <h1>小问号科学屋</h1>
+          <div class="brand-sub-row">
+            <span class="pill-stat" id="starCounter">⭐ 0 / 0</span>
+            <span class="pill-stat pill-age" id="shelfAgePill">🦊 3–5岁探索</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="hold-btn-wrap">
+          <button type="button" class="hold-btn" id="shellParentBtn" aria-label="长按打开家长中心">
+            <div class="hold-fill" id="shellParentFill"></div>
+            <span>🔒 家长 · 长按</span>
+          </button>
+          <div class="hold-toast" id="shellParentToast">请按住 1.2 秒打开家长中心</div>
+        </div>
+      </div>
+    </header>
+
+    <nav class="category-bar" id="categoryBar" aria-label="主题分类"></nav>
+
+    <main class="episode-grid" id="episodeGrid" aria-live="polite">
+      <div class="empty-state">正在翻开绘本书架…</div>
+    </main>
+  </div>
+
+  <!-- Offline Uncached Friendly Notice (no history push) -->
+  <div class="notice-backdrop" id="noticeBackdrop" role="dialog" aria-modal="true" aria-labelledby="noticeTitle">
+    <div class="notice-card">
+      <div class="big-emoji">☁️</div>
+      <h3 id="noticeTitle">这本绘本还没存到平板里哦</h3>
+      <p id="noticeBody">连上家里 Wi-Fi 点开一次，或者在家长中心点「一键离线全部」，出门断网也能随时玩啦！</p>
+      <button type="button" class="notice-btn" id="closeNoticeBtn">知道啦</button>
+    </div>
+  </div>
+
+  <!-- Fullscreen Episode Player Stage -->
+  <section class="player-stage" id="playerStage" aria-label="互动科普播放区">
+    <div class="player-inner" id="playerInner">
+      <div class="home-btn-anchor">
+        <div class="hold-btn-wrap">
+          <button type="button" class="hold-btn home-hold-btn" id="homeHoldBtn" aria-label="长按返回书架">
+            <div class="hold-fill" id="homeHoldFill"></div>
+            <span>🏠</span>
+          </button>
+          <div class="hold-toast left-align" id="homeHoldToast">按住 0.7 秒回书架</div>
+        </div>
+      </div>
+
+      <div class="player-loading" id="playerLoading">
+        <div class="loading-emoji" id="loadingEmoji">📖</div>
+        <h2 class="loading-title" id="loadingTitle">正在翻开绘本…</h2>
+        <p class="loading-sub" id="loadingSub">第一次打开会自动保存到平板，以后断网也能秒开哦</p>
+        <div class="loading-btn-row">
+          <button type="button" class="btn-primary" id="loadingRetryBtn" style="display:none;">再试一次</button>
+          <button type="button" class="btn-secondary" id="loadingCancelBtn">返回书架</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Global Parent Center Drawer -->
+  <div class="drawer-backdrop" id="parentBackdrop" aria-hidden="true">
+    <aside class="parent-drawer" role="dialog" aria-label="家长中心">
+      <div class="drawer-header">
+        <h2>👨‍👩‍👧 家长中心</h2>
+        <button type="button" class="drawer-close" id="closeParentBtn" aria-label="关闭">✕</button>
+      </div>
+
+      <section class="drawer-section">
+        <h3>👶 全局宝宝模式</h3>
+        <div class="setting-row">
+          <span>年龄模式</span>
+          <div class="pill-group">
+            <button type="button" class="toggle-pill" id="cfgAge13">🐣 1–3岁</button>
+            <button type="button" class="toggle-pill on" id="cfgAge35">🦊 3–5岁</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <span>语音旁白</span>
+          <button type="button" class="toggle-pill on" id="cfgVoice">已开启</button>
+        </div>
+        <div class="setting-row">
+          <span>拟声音效</span>
+          <button type="button" class="toggle-pill on" id="cfgSfx">已开启</button>
+        </div>
+        <div class="setting-row">
+          <span>语速</span>
+          <button type="button" class="toggle-pill" id="cfgSlow">适中</button>
+        </div>
+        <div class="setting-row">
+          <span>陪读字幕</span>
+          <button type="button" class="toggle-pill on" id="cfgSub">显示</button>
+        </div>
+      </section>
+
+      <section class="drawer-section">
+        <h3>👀 全局护眼休息</h3>
+        <div class="setting-row">
+          <span>单次时长上限</span>
+          <div class="pill-group" id="eyeLimitGroup">
+            <button type="button" class="toggle-pill" data-min="10">10分</button>
+            <button type="button" class="toggle-pill on" data-min="15">15分</button>
+            <button type="button" class="toggle-pill" data-min="20">20分</button>
+            <button type="button" class="toggle-pill" data-min="0">关闭</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <span>本轮已累计游玩</span>
+          <strong id="eyeUsedText">0 分 0 秒</strong>
+        </div>
+        <div class="drawer-action-row">
+          <button type="button" class="drawer-btn secondary" id="resetEyeBtn">重置本次计时</button>
+        </div>
+        <p class="muted-note">跨集自动累计；休息满 20 分钟或隔天打开会自动清零。切后台或打开本抽屉时暂停计时。</p>
+      </section>
+
+      <section class="drawer-section">
+        <h3>📥 离线缓存管理（外出无网也能玩）</h3>
+        <div class="setting-row">
+          <span>离线状态</span>
+          <strong id="cacheSummaryText">检查中…</strong>
+        </div>
+        <div class="setting-row">
+          <span>本机存储占用</span>
+          <strong id="storageEstimateText">--</strong>
+        </div>
+        <div class="progress-track" id="bulkProgressTrack">
+          <div class="progress-fill" id="bulkProgressFill"></div>
+        </div>
+        <p class="muted-note" id="bulkStatusText">点开玩过的绘本会自动离线保存；出门前点下面按钮可一次备齐全部集数。</p>
+        <div class="drawer-action-row">
+          <button type="button" class="drawer-btn primary" id="cacheAllBtn">📥 一键离线全部集数</button>
+          <button type="button" class="drawer-btn danger" id="cancelCacheAllBtn" style="display:none;">停止缓存</button>
+          <button type="button" class="drawer-btn secondary" id="refreshCatalogBtn">🔄 检查新集数</button>
+        </div>
+        <p class="muted-note" id="persistHintText"></p>
+      </section>
+
+      <section class="drawer-section">
+        <h3>📲 安装到安卓平板桌面</h3>
+        <div class="drawer-action-row" id="installBtnRow" style="display:none;">
+          <button type="button" class="drawer-btn primary" id="installPwaBtn">📲 安装《小问号科学屋》到桌面</button>
+        </div>
+        <p class="muted-note">
+          在安卓 Chrome / Edge 菜单中点击<strong>“安装应用 / 添加到主屏幕”</strong>即可全屏独立运行。<br />
+          提示：小米（MIUI / 澎湃 OS）或华为鸿蒙设备若桌面未出现图标，请在系统设置中为浏览器开启「桌面快捷方式」权限；1–2 岁宝宝易划到屏幕边缘，可配合安卓系统自带的「应用固定」防误退出。
+        </p>
+      </section>
+    </aside>
+  </div>
+
+  <!-- Fullscreen Global Eye-Rest Lock Screen -->
+  <div class="eye-lock-overlay" id="eyeLockOverlay" role="dialog" aria-modal="true" aria-label="护眼休息时间">
+    <div class="eye-lock-moon">🌙✨</div>
+    <h2>小眼睛休息时间到啦</h2>
+    <p>已经探索了好一会儿科学小秘密啦，先看看远处的绿树、喝口水休息一下吧！</p>
+    <div class="math-gate">
+      <div class="math-label">家长验证解锁（选择正确答案）</div>
+      <div class="math-question" id="mathQuestion">8 + 7 = ?</div>
+      <div class="math-choices" id="mathChoices"></div>
+      <div class="math-feedback" id="mathFeedback"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =====================================================================
+       * Constants & Storage Keys
+       * ===================================================================== */
+      const CATALOG_CACHE = 'catalog-v1';
+      const EPISODE_CACHE = 'episodes-v1';
+      const COVER_CACHE = 'covers-v1';
+      const HAS_CACHE = 'caches' in window && Boolean(window.isSecureContext);
+      const SILENT_WAV_URI = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==';
+      const BREAK_RESET_MS = 20 * 60 * 1000;
+
+      const STORAGE_KEYS = {
+        settings: 'xwh_settings_v1',
+        stars: 'xwh_stars_v1',
+        eye: 'xwh_eye_v1'
+      };
+
+      const CATEGORIES = [
+        { id: 'all', icon: '✨', label: '全部' },
+        { id: 'weather', icon: '🌦️', label: '天气' },
+        { id: 'animals', icon: '🦋', label: '动物' },
+        { id: 'plants', icon: '🌱', label: '植物' },
+        { id: 'body', icon: '🫀', label: '身体' },
+        { id: 'space', icon: '🚀', label: '太空' },
+        { id: 'life', icon: '🚗', label: '生活' }
+      ];
+
+      /* =====================================================================
+       * Safe localStorage helpers (in-memory fallback if storage blocked)
+       * ===================================================================== */
+      const memStore = {};
+      function loadJson(key, fallback) {
+        try {
+          const raw = window.localStorage.getItem(key);
+          if (raw) return Object.assign({}, fallback, JSON.parse(raw));
+        } catch (e) {
+          if (memStore[key]) return Object.assign({}, fallback, memStore[key]);
+        }
+        return Object.assign({}, fallback);
+      }
+
+      function saveJson(key, value) {
+        memStore[key] = value;
+        try {
+          window.localStorage.setItem(key, JSON.stringify(value));
+        } catch (e) {}
+      }
+
+      function todayKey() {
+        const d = new Date();
+        return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+      }
+
+      function absUrl(rel) {
+        const u = new URL(rel, window.location.href);
+        return u.origin + u.pathname + u.search;
+      }
+
+      /* =====================================================================
+       * Global App State
+       * ===================================================================== */
+      const DEFAULT_SETTINGS = {
+        ageMode: '3-5',
+        voiceEnabled: true,
+        sfxEnabled: true,
+        speechSlow: false,
+        showSubtitles: true,
+        eyeLimitMin: 15
+      };
+
+      const STATE = {
+        settings: loadJson(STORAGE_KEYS.settings, DEFAULT_SETTINGS),
+        stars: loadJson(STORAGE_KEYS.stars, {}),
+        eye: loadJson(STORAGE_KEYS.eye, {
+          usedSeconds: 0,
+          lastActiveAt: Date.now(),
+          locked: false,
+          dateKey: todayKey()
+        }),
+        episodes: [],
+        activeCategory: 'all',
+        cachedUrls: new Set(),
+        parentOpen: false,
+        currentEpisode: null,
+        currentIframe: null,
+        openSeq: 0,
+        activeLoadController: null,
+        bulkAbortController: null,
+        wakeLock: null,
+        deferredInstallPrompt: null,
+        lastTickAt: Date.now()
+      };
+
+      /* =====================================================================
+       * DOM References
+       * ===================================================================== */
+      const $ = (id) => document.getElementById(id);
+      const DOM = {
+        webviewBanner: $('webviewBanner'),
+        dismissWebviewBanner: $('dismissWebviewBanner'),
+        starCounter: $('starCounter'),
+        shelfAgePill: $('shelfAgePill'),
+        shellParentBtn: $('shellParentBtn'),
+        shellParentFill: $('shellParentFill'),
+        shellParentToast: $('shellParentToast'),
+        categoryBar: $('categoryBar'),
+        episodeGrid: $('episodeGrid'),
+        noticeBackdrop: $('noticeBackdrop'),
+        closeNoticeBtn: $('closeNoticeBtn'),
+        playerStage: $('playerStage'),
+        playerInner: $('playerInner'),
+        homeHoldBtn: $('homeHoldBtn'),
+        homeHoldFill: $('homeHoldFill'),
+        homeHoldToast: $('homeHoldToast'),
+        playerLoading: $('playerLoading'),
+        loadingEmoji: $('loadingEmoji'),
+        loadingTitle: $('loadingTitle'),
+        loadingSub: $('loadingSub'),
+        loadingRetryBtn: $('loadingRetryBtn'),
+        loadingCancelBtn: $('loadingCancelBtn'),
+        parentBackdrop: $('parentBackdrop'),
+        closeParentBtn: $('closeParentBtn'),
+        cfgAge13: $('cfgAge13'),
+        cfgAge35: $('cfgAge35'),
+        cfgVoice: $('cfgVoice'),
+        cfgSfx: $('cfgSfx'),
+        cfgSlow: $('cfgSlow'),
+        cfgSub: $('cfgSub'),
+        eyeLimitGroup: $('eyeLimitGroup'),
+        eyeUsedText: $('eyeUsedText'),
+        resetEyeBtn: $('resetEyeBtn'),
+        cacheSummaryText: $('cacheSummaryText'),
+        storageEstimateText: $('storageEstimateText'),
+        bulkProgressTrack: $('bulkProgressTrack'),
+        bulkProgressFill: $('bulkProgressFill'),
+        bulkStatusText: $('bulkStatusText'),
+        cacheAllBtn: $('cacheAllBtn'),
+        cancelCacheAllBtn: $('cancelCacheAllBtn'),
+        refreshCatalogBtn: $('refreshCatalogBtn'),
+        persistHintText: $('persistHintText'),
+        installBtnRow: $('installBtnRow'),
+        installPwaBtn: $('installPwaBtn'),
+        eyeLockOverlay: $('eyeLockOverlay'),
+        mathQuestion: $('mathQuestion'),
+        mathChoices: $('mathChoices'),
+        mathFeedback: $('mathFeedback')
+      };
+
+      /* =====================================================================
+       * Parent-Owned Pure-Data Audio Bridge (window.__SHELL_AUDIO__)
+       * Unlocked unmuted inside Bookshelf card click -> zero iframe autoplay block,
+       * zero iframe callbacks -> zero cross-frame memory leaks.
+       * ===================================================================== */
+      const ShellAudio = (() => {
+        const player = new Audio();
+        player.preload = 'auto';
+        let seq = 0;
+        let currentRate = 1.0;
+        let preferredVoice = null;
+
+        function pickVoice() {
+          if (!('speechSynthesis' in window)) return;
+          const voices = window.speechSynthesis.getVoices();
+          if (!voices || !voices.length) return;
+          const zh = voices.filter((v) => /^zh/i.test(v.lang));
+          preferredVoice =
+            zh.find((v) => /xiaoxiao|tingting|meijia|huihui|yaoyao|female|普通话/i.test(v.name)) ||
+            zh.find((v) => /zh[-_]CN/i.test(v.lang)) ||
+            zh[0] ||
+            null;
+        }
+
+        if ('speechSynthesis' in window) {
+          pickVoice();
+          window.speechSynthesis.onvoiceschanged = pickVoice;
+        }
+
+        function applyRate() {
+          player.defaultPlaybackRate = currentRate;
+          player.playbackRate = currentRate;
+        }
+
+        player.addEventListener('loadedmetadata', applyRate);
+
+        function speakTTS(text, slow) {
+          if (!text || !('speechSynthesis' in window)) return;
+          try {
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = 'zh-CN';
+            if (preferredVoice) utter.voice = preferredVoice;
+            utter.rate = slow ? 0.76 : 0.88;
+            utter.pitch = 1.12;
+            utter.volume = 1;
+            window.speechSynthesis.speak(utter);
+          } catch (e) {}
+        }
+
+        function stop() {
+          seq += 1;
+          player.onerror = null;
+          try {
+            player.pause();
+            player.currentTime = 0;
+          } catch (e) {}
+          if ('speechSynthesis' in window) {
+            try { window.speechSynthesis.cancel(); } catch (e) {}
+          }
+        }
+
+        function unlock() {
+          // Unmuted silent WAV prime inside user gesture; repeatable so a prior failure never latches
+          const unlockSeq = seq;
+          try {
+            player.muted = false;
+            player.onerror = null;
+            player.src = SILENT_WAV_URI;
+            const p = player.play();
+            if (p && typeof p.then === 'function') {
+              p.then(() => {
+                if (seq === unlockSeq) {
+                  try {
+                    player.pause();
+                    player.currentTime = 0;
+                  } catch (e) {}
+                }
+              }).catch(() => {});
+            }
+          } catch (e) {}
+        }
+
+        function playClip(src, rate, fallbackText, fallbackSlow) {
+          if (!STATE.currentEpisode || STATE.eye.locked || STATE.parentOpen || document.hidden) {
+            return;
+          }
+          stop();
+          const mySeq = seq;
+          if (!src) {
+            speakTTS(fallbackText, Boolean(fallbackSlow));
+            return;
+          }
+          let fellBack = false;
+          const fallbackOnce = (err) => {
+            if (fellBack || mySeq !== seq) return;
+            if (err && err.name === 'AbortError') return;
+            fellBack = true;
+            player.onerror = null;
+            try { player.pause(); } catch (e) {}
+            speakTTS(fallbackText, Boolean(fallbackSlow));
+          };
+          try {
+            currentRate = typeof rate === 'number' ? rate : 1.0;
+            player.muted = false;
+            player.src = src;
+            applyRate();
+            player.onerror = () => fallbackOnce();
+            const p = player.play();
+            if (p && typeof p.then === 'function') {
+              p.then(() => {
+                if (mySeq !== seq) {
+                  try { player.pause(); } catch (e) {}
+                  return;
+                }
+                applyRate();
+              }).catch(fallbackOnce);
+            }
+          } catch (e) {
+            fallbackOnce(e);
+          }
+        }
+
+        return { unlock, playClip, stop };
+      })();
+
+      /* =====================================================================
+       * Parent-Owned Shared AudioContext + Per-Episode Disconnectable GainNode
+       * ===================================================================== */
+      const ShellSFX = (() => {
+        let ctx = null;
+        let sessionGain = null;
+
+        function ensureCtx() {
+          if (!ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) ctx = new AC();
+          }
+          if (ctx && ctx.state !== 'running') {
+            ctx.resume().catch(() => {});
+          }
+          return ctx;
+        }
+
+        function unlock() {
+          ensureCtx();
+        }
+
+        function disconnectSession() {
+          if (sessionGain) {
+            try { sessionGain.disconnect(); } catch (e) {}
+            sessionGain = null;
+          }
+        }
+
+        function suspendAll() {
+          disconnectSession();
+          if (ctx && ctx.state === 'running') {
+            ctx.suspend().catch(() => {});
+          }
+        }
+
+        function getOutput() {
+          if (!STATE.currentEpisode || STATE.eye.locked || STATE.parentOpen || document.hidden) {
+            return null;
+          }
+          const c = ensureCtx();
+          if (!c || c.state !== 'running') return null;
+          if (!sessionGain) {
+            sessionGain = c.createGain();
+            sessionGain.gain.value = 1.0;
+            sessionGain.connect(c.destination);
+          }
+          return { ctx: c, dest: sessionGain };
+        }
+
+        return { unlock, getOutput, disconnectSession, suspendAll };
+      })();
+
+      window.__SHELL_AUDIO__ = ShellAudio;
+      window.__SHELL_SFX__ = ShellSFX;
+
+      /* =====================================================================
+       * Screen WakeLock (kept active during episode play & bulk offline cache)
+       * ===================================================================== */
+      async function acquireWakeLock() {
+        if (!('wakeLock' in navigator) || document.hidden) return;
+        if (STATE.wakeLock) return;
+        try {
+          STATE.wakeLock = await navigator.wakeLock.request('screen');
+          STATE.wakeLock.addEventListener('release', () => {
+            STATE.wakeLock = null;
+          });
+        } catch (e) {
+          STATE.wakeLock = null;
+        }
+      }
+
+      async function releaseWakeLock() {
+        if (!STATE.wakeLock) return;
+        const wl = STATE.wakeLock;
+        STATE.wakeLock = null;
+        try { await wl.release(); } catch (e) {}
+      }
+
+      /* =====================================================================
+       * Reusable Hardened Long-Press Helper (setPointerCapture, touch-safe)
+       * ===================================================================== */
+      function bindLongPress(btn, fillEl, toastEl, holdMs, onTrigger) {
+        let activePointerId = null;
+        let holdStart = 0;
+        let holdRaf = null;
+        let triggered = false;
+        let toastTimer = null;
+
+        function stopLoop() {
+          if (holdRaf !== null) {
+            window.cancelAnimationFrame(holdRaf);
+            holdRaf = null;
+          }
+          fillEl.style.width = '0%';
+          holdStart = 0;
+          activePointerId = null;
+        }
+
+        function showToast() {
+          toastEl.classList.add('show');
+          window.clearTimeout(toastTimer);
+          toastTimer = window.setTimeout(() => toastEl.classList.remove('show'), 1800);
+        }
+
+        function step(now) {
+          if (holdStart <= 0) return;
+          const pct = Math.min(100, ((now - holdStart) / holdMs) * 100);
+          fillEl.style.width = pct.toFixed(1) + '%';
+          if (pct >= 100) {
+            triggered = true;
+            stopLoop();
+            onTrigger();
+          } else {
+            holdRaf = window.requestAnimationFrame(step);
+          }
+        }
+
+        btn.addEventListener('contextmenu', (e) => e.preventDefault());
+        btn.addEventListener('pointerdown', (e) => {
+          if (e.pointerType === 'mouse' && e.button !== 0) return;
+          if (e.shiftKey) {
+            triggered = true;
+            stopLoop();
+            onTrigger();
+            return;
+          }
+          stopLoop();
+          triggered = false;
+          activePointerId = e.pointerId;
+          holdStart = performance.now();
+          try { btn.setPointerCapture(e.pointerId); } catch (_) {}
+          holdRaf = window.requestAnimationFrame(step);
+        });
+        btn.addEventListener('pointerup', (e) => {
+          const wasHolding = activePointerId === e.pointerId && holdStart > 0;
+          if (activePointerId === e.pointerId) stopLoop();
+          if (wasHolding && !triggered) showToast();
+        });
+        btn.addEventListener('pointercancel', (e) => {
+          if (activePointerId === e.pointerId) stopLoop();
+        });
+      }
+
+      /* =====================================================================
+       * Eye-Rest Timer & Math-Choice Lock (Cross-day & 20-min break reset)
+       * ===================================================================== */
+      let mathAnswer = 15;
+      let mathCooldownTimer = null;
+
+      function persistEye() {
+        saveJson(STORAGE_KEYS.eye, STATE.eye);
+      }
+
+      function checkBreakOrNewDayReset() {
+        const now = Date.now();
+        const today = todayKey();
+        const longBreak = STATE.eye.lastActiveAt > 0 && now - STATE.eye.lastActiveAt >= BREAK_RESET_MS;
+        if (STATE.eye.dateKey !== today || longBreak) {
+          STATE.eye.usedSeconds = 0;
+          STATE.eye.locked = false;
+          STATE.eye.dateKey = today;
+          STATE.eye.lastActiveAt = now;
+          persistEye();
+        }
+      }
+
+      function formatMinutesSeconds(totalSec) {
+        const m = Math.floor(totalSec / 60);
+        const s = Math.floor(totalSec % 60);
+        return m + ' 分 ' + s + ' 秒';
+      }
+
+      function renderEyeUsed() {
+        DOM.eyeUsedText.textContent = formatMinutesSeconds(STATE.eye.usedSeconds);
+      }
+
+      function buildMathProblem() {
+        const a = 6 + Math.floor(Math.random() * 8); // 6..13
+        const b = 4 + Math.floor(Math.random() * 7); // 4..10
+        mathAnswer = a + b;
+        DOM.mathQuestion.textContent = a + ' + ' + b + ' = ?';
+
+        const distractors = new Set([mathAnswer]);
+        const offsets = [-3, -2, -1, 1, 2, 3];
+        while (distractors.size < 3) {
+          const candidate = mathAnswer + offsets[Math.floor(Math.random() * offsets.length)];
+          if (candidate > 2) distractors.add(candidate);
+        }
+        const choices = Array.from(distractors).sort(() => Math.random() - 0.5);
+        DOM.mathChoices.innerHTML = '';
+        choices.forEach((num) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'math-choice-btn';
+          btn.textContent = String(num);
+          btn.addEventListener('click', () => handleMathChoice(num));
+          DOM.mathChoices.appendChild(btn);
+        });
+      }
+
+      function handleMathChoice(num) {
+        if (num === mathAnswer) {
+          window.clearTimeout(mathCooldownTimer);
+          DOM.mathFeedback.textContent = '';
+          unlockEyeRest();
+          return;
+        }
+        // Wrong answer: immediately generate a new problem + 2s anti-mash cooldown
+        DOM.mathFeedback.textContent = '答案不对哦，2 秒后再选新题目';
+        Array.from(DOM.mathChoices.querySelectorAll('button')).forEach((b) => {
+          b.disabled = true;
+        });
+        window.clearTimeout(mathCooldownTimer);
+        mathCooldownTimer = window.setTimeout(() => {
+          DOM.mathFeedback.textContent = '';
+          buildMathProblem();
+        }, 2000);
+      }
+
+      function lockEyeRest() {
+        window.clearTimeout(mathCooldownTimer);
+        mathCooldownTimer = null;
+        STATE.eye.locked = true;
+        persistEye();
+        ShellAudio.stop();
+        ShellSFX.disconnectSession();
+        releaseWakeLock();
+        postToEpisode({ type: 'SHELL_PAUSE', paused: true });
+        DOM.mathFeedback.textContent = '';
+        buildMathProblem();
+        DOM.eyeLockOverlay.classList.add('open');
+      }
+
+      function unlockEyeRest() {
+        STATE.eye.usedSeconds = 0;
+        STATE.eye.locked = false;
+        STATE.eye.dateKey = todayKey();
+        STATE.eye.lastActiveAt = Date.now();
+        persistEye();
+        renderEyeUsed();
+        DOM.eyeLockOverlay.classList.remove('open');
+
+        // Restore 1-level history if Android Back popped it while lock screen was up
+        if (STATE.currentEpisode) {
+          if (!history.state || history.state.view !== 'episode') {
+            history.pushState({ view: 'episode', id: STATE.currentEpisode.id }, '');
+          }
+          ShellAudio.unlock();
+          ShellSFX.unlock();
+          acquireWakeLock();
+          postToEpisode({ type: 'SHELL_PAUSE', paused: false });
+        }
+      }
+
+      /* Clamped 1s wall-clock eye-rest ticker */
+      window.setInterval(() => {
+        const now = Date.now();
+        const deltaSec = Math.max(0, Math.min(3, (now - STATE.lastTickAt) / 1000));
+        STATE.lastTickAt = now;
+
+        if (STATE.eye.locked) {
+          // Never update lastActiveAt while locked; auto-unlock once >=20m break or new day passes!
+          checkBreakOrNewDayReset();
+          if (!STATE.eye.locked) {
+            unlockEyeRest();
+          }
+          return;
+        }
+        if (!STATE.currentEpisode || document.hidden || STATE.parentOpen) return;
+
+        const limitMin = Number(STATE.settings.eyeLimitMin || 0);
+        STATE.eye.usedSeconds += deltaSec;
+        STATE.eye.lastActiveAt = now;
+        STATE.eye.dateKey = todayKey();
+        renderEyeUsed();
+        if (Math.floor(STATE.eye.usedSeconds) % 5 === 0) {
+          persistEye();
+        }
+        if (limitMin > 0 && STATE.eye.usedSeconds >= limitMin * 60) {
+          lockEyeRest();
+        }
+      }, 1000);
+
+      /* =====================================================================
+       * Settings & Star Progress
+       * ===================================================================== */
+      function renderSettingsUI() {
+        const s = STATE.settings;
+        DOM.shelfAgePill.textContent = s.ageMode === '1-3' ? '🐣 1–3岁极简' : '🦊 3–5岁探索';
+        DOM.cfgAge13.classList.toggle('on', s.ageMode === '1-3');
+        DOM.cfgAge35.classList.toggle('on', s.ageMode === '3-5');
+        DOM.cfgVoice.classList.toggle('on', s.voiceEnabled);
+        DOM.cfgVoice.textContent = s.voiceEnabled ? '已开启' : '已关闭';
+        DOM.cfgSfx.classList.toggle('on', s.sfxEnabled);
+        DOM.cfgSfx.textContent = s.sfxEnabled ? '已开启' : '已关闭';
+        DOM.cfgSlow.classList.toggle('on', s.speechSlow);
+        DOM.cfgSlow.textContent = s.speechSlow ? '慢一点' : '适中';
+        DOM.cfgSub.classList.toggle('on', s.showSubtitles);
+        DOM.cfgSub.textContent = s.showSubtitles ? '显示' : '隐藏';
+
+        Array.from(DOM.eyeLimitGroup.querySelectorAll('button')).forEach((btn) => {
+          btn.classList.toggle('on', Number(btn.dataset.min) === Number(s.eyeLimitMin));
+        });
+      }
+
+      function updateSettings(patch, pushToEpisode) {
+        STATE.settings = Object.assign({}, STATE.settings, patch);
+        saveJson(STORAGE_KEYS.settings, STATE.settings);
+        renderSettingsUI();
+        if (!STATE.settings.voiceEnabled) ShellAudio.stop();
+        if (pushToEpisode !== false) {
+          postToEpisode({ type: 'SHELL_SETTINGS_SYNC', settings: getEpisodeSettingsPayload() });
+        }
+      }
+
+      function getEpisodeSettingsPayload() {
+        return {
+          ageMode: STATE.settings.ageMode,
+          voiceEnabled: STATE.settings.voiceEnabled,
+          sfxEnabled: STATE.settings.sfxEnabled,
+          speechSlow: STATE.settings.speechSlow,
+          showSubtitles: STATE.settings.showSubtitles
+        };
+      }
+
+      function renderStarCounter() {
+        const total = STATE.episodes.length;
+        const earned = STATE.episodes.filter((ep) => Boolean(STATE.stars[ep.id])).length;
+        DOM.starCounter.textContent = '⭐ ' + earned + ' / ' + total;
+      }
+
+      /* =====================================================================
+       * CacheStorage Truth, Orphan Pruning, & Resumable Bulk Offline Download
+       * ===================================================================== */
+      async function refreshCachedUrlSet() {
+        STATE.cachedUrls.clear();
+        if (!HAS_CACHE) {
+          updateCacheSummary();
+          return;
+        }
+        try {
+          const cache = await caches.open(EPISODE_CACHE);
+          const keys = await cache.keys();
+          keys.forEach((req) => {
+            STATE.cachedUrls.add(absUrl(req.url));
+          });
+        } catch (e) {}
+        updateCacheSummary();
+        renderEpisodes();
+      }
+
+      function updateCacheSummary() {
+        const total = STATE.episodes.length;
+        if (!HAS_CACHE) {
+          DOM.cacheSummaryText.textContent = '需 HTTPS 环境启用离线';
+          return;
+        }
+        const cachedCount = STATE.episodes.filter((ep) => STATE.cachedUrls.has(absUrl(ep.url))).length;
+        DOM.cacheSummaryText.textContent = '已离线 ' + cachedCount + ' / ' + total + ' 集';
+      }
+
+      async function updateStorageEstimate() {
+        if (!navigator.storage || !navigator.storage.estimate) {
+          DOM.storageEstimateText.textContent = '不支持查询';
+          return;
+        }
+        try {
+          const est = await navigator.storage.estimate();
+          const usedMb = ((est.usage || 0) / (1024 * 1024)).toFixed(1);
+          const quotaMb = est.quota ? Math.round(est.quota / (1024 * 1024)) : '--';
+          DOM.storageEstimateText.textContent = usedMb + ' MB / ' + quotaMb + ' MB';
+        } catch (e) {
+          DOM.storageEstimateText.textContent = '--';
+        }
+      }
+
+      async function requestPersistStorage() {
+        if (!navigator.storage || !navigator.storage.persist) return;
+        try {
+          const granted = await navigator.storage.persist();
+          DOM.persistHintText.textContent = granted
+            ? '✅ 已获得本机持久存储保护，离线绘本不易被系统自动清理。'
+            : '提示：将应用「添加到桌面」后再打开一次，离线存储会更稳固不易被系统清理。';
+        } catch (e) {}
+      }
+
+      async function pruneOrphanCaches(episodes) {
+        if (!HAS_CACHE || !episodes || !episodes.length) return;
+        const validEpUrls = new Set(episodes.map((ep) => absUrl(ep.url)));
+        const validCoverUrls = new Set(episodes.map((ep) => absUrl(ep.cover)));
+        try {
+          const epCache = await caches.open(EPISODE_CACHE);
+          const epKeys = await epCache.keys();
+          await Promise.all(
+            epKeys
+              .filter((req) => !validEpUrls.has(absUrl(req.url)))
+              .map((req) => epCache.delete(req))
+          );
+          const covCache = await caches.open(COVER_CACHE);
+          const covKeys = await covCache.keys();
+          await Promise.all(
+            covKeys
+              .filter((req) => !validCoverUrls.has(absUrl(req.url)))
+              .map((req) => covCache.delete(req))
+          );
+        } catch (e) {}
+      }
+
+      async function fetchAndCacheEpisode(ep, externalSignal) {
+        const targetUrl = absUrl(ep.url);
+        const controller = new AbortController();
+        const onExternalAbort = () => controller.abort();
+        if (externalSignal) {
+          if (externalSignal.aborted) throw new DOMException('Aborted', 'AbortError');
+          externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+        }
+        const timer = window.setTimeout(() => controller.abort(), 20000);
+        try {
+          const res = await fetch(targetUrl, { signal: controller.signal, cache: 'no-cache' });
+          if (!res || !res.ok || res.status !== 200) {
+            throw new Error('HTTP ' + (res ? res.status : 'ERR'));
+          }
+          const html = await res.text();
+          if (!html.includes('id="episode-meta"')) {
+            throw new Error('Captive portal or invalid episode content');
+          }
+          if (HAS_CACHE) {
+            const epCache = await caches.open(EPISODE_CACHE);
+            await epCache.put(
+              targetUrl,
+              new Response(html, {
+                status: 200,
+                headers: { 'Content-Type': 'text/html; charset=utf-8' }
+              })
+            );
+            STATE.cachedUrls.add(targetUrl);
+          }
+          // Also best-effort cache the cover image alongside the episode
+          if (HAS_CACHE && ep.cover) {
+            try {
+              const covUrl = absUrl(ep.cover);
+              const covCache = await caches.open(COVER_CACHE);
+              if (!(await covCache.match(covUrl))) {
+                const cres = await fetch(covUrl, { signal: controller.signal });
+                const ctype = (cres.headers.get('content-type') || '').toLowerCase();
+                if (cres.ok && ctype.startsWith('image/')) {
+                  await covCache.put(covUrl, cres);
+                }
+              }
+            } catch (_) {}
+          }
+        } finally {
+          window.clearTimeout(timer);
+          if (externalSignal) externalSignal.removeEventListener('abort', onExternalAbort);
+        }
+      }
+
+      async function runBulkCacheAll() {
+        if (!HAS_CACHE) {
+          DOM.bulkStatusText.textContent = '当前不是 HTTPS 环境，无法写入浏览器离线缓存。';
+          return;
+        }
+        if (STATE.bulkAbortController) return;
+        const total = STATE.episodes.length;
+        if (!total) return;
+
+        await requestPersistStorage();
+        await acquireWakeLock();
+        const controller = new AbortController();
+        STATE.bulkAbortController = controller;
+        DOM.cacheAllBtn.style.display = 'none';
+        DOM.cancelCacheAllBtn.style.display = 'inline-block';
+        DOM.bulkProgressTrack.classList.add('show');
+
+        // Also ensure catalog.json itself is saved in catalog-v1 for Day-1 offline boot
+        try {
+          const catUrl = absUrl('./catalog.json');
+          const catRes = await fetch(catUrl, { signal: controller.signal, cache: 'no-cache' });
+          if (catRes && catRes.ok && !catRes.redirected) {
+            const catText = await catRes.text();
+            const parsedCat = JSON.parse(catText);
+            if (parsedCat && Array.isArray(parsedCat.episodes) && parsedCat.episodes.length > 0) {
+              const catCache = await caches.open(CATALOG_CACHE);
+              await catCache.put(
+                catUrl,
+                new Response(catText, { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8' } })
+              );
+            }
+          }
+        } catch (_) {}
+
+        let done = 0;
+        let failed = 0;
+        let quotaExceeded = false;
+        for (const ep of STATE.episodes) {
+          if (controller.signal.aborted) break;
+          const url = absUrl(ep.url);
+          if (STATE.cachedUrls.has(url)) {
+            try {
+              const covUrl = absUrl(ep.cover);
+              const covCache = await caches.open(COVER_CACHE);
+              if (!(await covCache.match(covUrl))) {
+                const cres = await fetch(covUrl, { signal: controller.signal });
+                const ctype = (cres.headers.get('content-type') || '').toLowerCase();
+                if (cres.ok && ctype.startsWith('image/')) await covCache.put(covUrl, cres);
+              }
+            } catch (_) {}
+            done += 1;
+            DOM.bulkProgressFill.style.width = ((done / total) * 100).toFixed(1) + '%';
+            DOM.bulkStatusText.textContent = '已离线 ' + done + ' / ' + total + ' 集…';
+            continue;
+          }
+
+          DOM.bulkStatusText.textContent = '正在保存《' + ep.title + '》(' + (done + 1) + '/' + total + ')…';
+          let ok = false;
+          for (let attempt = 0; attempt < 2 && !ok; attempt++) {
+            if (controller.signal.aborted) break;
+            try {
+              await fetchAndCacheEpisode(ep, controller.signal);
+              ok = true;
+            } catch (err) {
+              if (err && err.name === 'QuotaExceededError') {
+                quotaExceeded = true;
+                controller.abort();
+                break;
+              }
+            }
+          }
+          if (ok) done += 1;
+          else if (!controller.signal.aborted) failed += 1;
+
+          DOM.bulkProgressFill.style.width = (((done + failed) / total) * 100).toFixed(1) + '%';
+          updateCacheSummary();
+          renderEpisodes();
+        }
+
+        const wasAborted = controller.signal.aborted;
+        STATE.bulkAbortController = null;
+        DOM.cacheAllBtn.style.display = 'inline-block';
+        DOM.cancelCacheAllBtn.style.display = 'none';
+        if (!STATE.currentEpisode) releaseWakeLock();
+        updateCacheSummary();
+        updateStorageEstimate();
+
+        if (quotaExceeded) {
+          DOM.bulkStatusText.textContent = '平板剩余存储空间不足（已保留前 ' + done + ' 集，请清理部分空间后再试）。';
+        } else if (wasAborted) {
+          DOM.bulkStatusText.textContent = '已停止缓存（已完成 ' + done + ' / ' + total + ' 集，下次可断点继续）。';
+        } else if (failed > 0) {
+          DOM.bulkStatusText.textContent = '已完成 ' + done + ' / ' + total + ' 集，有 ' + failed + ' 集网络超时，再点一次即可补齐。';
+        } else {
+          DOM.bulkStatusText.textContent = '🎉 全部 ' + total + ' 集已离线保存到本机，断网也能畅玩啦！';
+        }
+      }
+
+      /* =====================================================================
+       * Catalog Loading & Bookshelf Rendering
+       * ===================================================================== */
+      async function loadCatalog(forceRefresh) {
+        try {
+          const res = await fetch('./catalog.json', { cache: forceRefresh ? 'no-cache' : 'default' });
+          if (!res.ok) throw new Error('Catalog HTTP ' + res.status);
+          const isFallback = res.headers.get('X-Catalog-Fallback') === '1';
+          const data = await res.json();
+          if (!data || !Array.isArray(data.episodes)) throw new Error('Invalid catalog');
+          STATE.episodes = data.episodes;
+          if (!isFallback && navigator.onLine && STATE.episodes.length > 0) {
+            await pruneOrphanCaches(STATE.episodes);
+          }
+          renderCategories();
+          renderStarCounter();
+          await refreshCachedUrlSet();
+          updateStorageEstimate();
+          return { ok: true, fallback: isFallback };
+        } catch (e) {
+          if (!STATE.episodes.length) {
+            DOM.episodeGrid.innerHTML =
+              '<div class="empty-state">暂时无法加载绘本目录，请连接网络后下拉或点击右上角家长中心重试。</div>';
+          }
+          return { ok: false, fallback: false };
+        }
+      }
+
+      function renderCategories() {
+        const presentCats = new Set(STATE.episodes.map((ep) => ep.category));
+        if (STATE.activeCategory !== 'all' && !presentCats.has(STATE.activeCategory)) {
+          STATE.activeCategory = 'all';
+        }
+        DOM.categoryBar.innerHTML = '';
+        CATEGORIES.forEach((cat) => {
+          if (cat.id !== 'all' && !presentCats.has(cat.id)) return;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'cat-pill' + (cat.id === STATE.activeCategory ? ' active' : '');
+          btn.textContent = cat.icon + ' ' + cat.label;
+          btn.addEventListener('click', () => {
+            STATE.activeCategory = cat.id;
+            renderCategories();
+            renderEpisodes();
+          });
+          DOM.categoryBar.appendChild(btn);
+        });
+      }
+
+      function renderEpisodes() {
+        const list =
+          STATE.activeCategory === 'all'
+            ? STATE.episodes
+            : STATE.episodes.filter((ep) => ep.category === STATE.activeCategory);
+
+        DOM.episodeGrid.innerHTML = '';
+        if (!list.length) {
+          DOM.episodeGrid.innerHTML = '<div class="empty-state">这个主题还没有绘本哦，很快就会上新！</div>';
+          return;
+        }
+
+        list.forEach((ep) => {
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = 'ep-card';
+          card.setAttribute('aria-label', '打开绘本 ' + ep.title);
+
+          const isCached = STATE.cachedUrls.has(absUrl(ep.url));
+          const hasStar = Boolean(STATE.stars[ep.id]);
+
+          const coverWrap = document.createElement('div');
+          coverWrap.className = 'ep-cover-wrap';
+          if (ep.themeColor) coverWrap.style.background = ep.themeColor + '22';
+
+          const img = document.createElement('img');
+          img.src = ep.cover;
+          img.alt = ep.title;
+          img.loading = 'lazy';
+          coverWrap.appendChild(img);
+
+          const offlineBadge = document.createElement('span');
+          offlineBadge.className = 'badge-offline' + (isCached ? ' cached' : '');
+          offlineBadge.textContent = '✓ 已离线';
+          coverWrap.appendChild(offlineBadge);
+
+          const starBadge = document.createElement('span');
+          starBadge.className = 'badge-star' + (hasStar ? ' earned' : '');
+          starBadge.textContent = '⭐';
+          coverWrap.appendChild(starBadge);
+
+          const footer = document.createElement('div');
+          footer.className = 'ep-card-footer';
+
+          const titleEl = document.createElement('h2');
+          titleEl.className = 'ep-title';
+          titleEl.textContent = ep.title;
+
+          const playChip = document.createElement('span');
+          playChip.className = 'ep-play-chip';
+          playChip.textContent = '▶';
+
+          footer.appendChild(titleEl);
+          footer.appendChild(playChip);
+          card.appendChild(coverWrap);
+          card.appendChild(footer);
+          card.addEventListener('click', () => openEpisode(ep));
+          DOM.episodeGrid.appendChild(card);
+        });
+      }
+
+      /* =====================================================================
+       * Episode Player Lifecycle (Fresh Iframe, Pre-Cache, 1-Level History)
+       * ===================================================================== */
+      function postToEpisode(payload) {
+        if (!STATE.currentIframe || !STATE.currentIframe.contentWindow) return;
+        const targetOrigin =
+          window.location.origin && window.location.origin !== 'null'
+            ? window.location.origin
+            : '*';
+        try {
+          STATE.currentIframe.contentWindow.postMessage(payload, targetOrigin);
+        } catch (e) {}
+      }
+
+      function removeActiveIframe() {
+        if (STATE.currentIframe) {
+          try { STATE.currentIframe.remove(); } catch (e) {}
+          STATE.currentIframe = null;
+        }
+      }
+
+      function showPlayerLoading(emoji, title, sub, showRetry) {
+        DOM.loadingEmoji.textContent = emoji;
+        DOM.loadingTitle.textContent = title;
+        DOM.loadingSub.textContent = sub;
+        DOM.loadingRetryBtn.style.display = showRetry ? 'inline-block' : 'none';
+        DOM.playerLoading.classList.add('show');
+      }
+
+      function hidePlayerLoading() {
+        DOM.playerLoading.classList.remove('show');
+      }
+
+      function mountEpisodeIframe(ep) {
+        removeActiveIframe();
+        const iframe = document.createElement('iframe');
+        iframe.className = 'episode-frame';
+        iframe.setAttribute('allow', 'autoplay');
+        iframe.setAttribute('title', ep.title);
+        // Assign activeIframe BEFORE setting src & appending so EPISODE_READY is never missed
+        STATE.currentIframe = iframe;
+        // Hash fragment #shell=1 is stripped before SW fetch -> exact cache key match!
+        iframe.src = ep.url + '#shell=1';
+        DOM.playerInner.insertBefore(iframe, DOM.playerInner.firstChild);
+        hidePlayerLoading();
+      }
+
+      async function openEpisode(ep) {
+        checkBreakOrNewDayReset();
+        if (STATE.eye.locked) {
+          lockEyeRest();
+          return;
+        }
+
+        // Synchronously unlock parent audio & SFX inside card tap gesture!
+        ShellAudio.unlock();
+        ShellSFX.unlock();
+
+        const targetUrl = absUrl(ep.url);
+        const isCached = STATE.cachedUrls.has(targetUrl);
+
+        // Synchronous offline check BEFORE pushing history or acquiring WakeLock
+        if (HAS_CACHE && !isCached && !navigator.onLine) {
+          DOM.noticeBackdrop.classList.add('open');
+          return;
+        }
+
+        // Abort any in-flight load and bump sequence
+        if (STATE.activeLoadController) {
+          STATE.activeLoadController.abort();
+          STATE.activeLoadController = null;
+        }
+        STATE.openSeq += 1;
+        const mySeq = STATE.openSeq;
+
+        // Enforce strictly 1-level history invariant
+        if (history.state && history.state.view === 'episode') {
+          history.replaceState({ view: 'episode', id: ep.id }, '');
+        } else {
+          history.pushState({ view: 'episode', id: ep.id }, '');
+        }
+
+        STATE.currentEpisode = ep;
+        STATE.lastTickAt = Date.now();
+        DOM.playerStage.classList.add('open');
+        acquireWakeLock();
+
+        if (!HAS_CACHE || isCached) {
+          mountEpisodeIframe(ep);
+          return;
+        }
+
+        // Uncached + Online: download & verify before mounting iframe
+        showPlayerLoading('📖', '正在翻开《' + ep.title + '》…', '第一次打开会自动存到平板，以后断网也能秒开哦', false);
+        const controller = new AbortController();
+        STATE.activeLoadController = controller;
+        try {
+          await fetchAndCacheEpisode(ep, controller.signal);
+          if (mySeq !== STATE.openSeq || !STATE.currentEpisode) return;
+          STATE.activeLoadController = null;
+          updateCacheSummary();
+          renderEpisodes();
+          mountEpisodeIframe(ep);
+        } catch (err) {
+          if (mySeq !== STATE.openSeq) return;
+          STATE.activeLoadController = null;
+          releaseWakeLock();
+          showPlayerLoading(
+            '🌧️',
+            '绘本暂时没翻开',
+            '网络连接有点慢或需要 Wi-Fi 认证，点「再试一次」或先回书架看已离线绘本吧。',
+            true
+          );
+        }
+      }
+
+      function closeEpisodeUI() {
+        STATE.openSeq += 1;
+        if (STATE.activeLoadController) {
+          STATE.activeLoadController.abort();
+          STATE.activeLoadController = null;
+        }
+        ShellAudio.stop();
+        ShellSFX.disconnectSession();
+        removeActiveIframe();
+        hidePlayerLoading();
+        STATE.currentEpisode = null;
+        DOM.playerStage.classList.remove('open');
+        if (!STATE.bulkAbortController) releaseWakeLock();
+        persistEye();
+        renderStarCounter();
+        renderEpisodes();
+      }
+
+      function requestReturnToShelf() {
+        if (history.state && history.state.view === 'episode') {
+          history.back();
+        } else {
+          closeEpisodeUI();
+        }
+      }
+
+      /* =====================================================================
+       * Parent Center Drawer Lifecycle (1-Level History)
+       * ===================================================================== */
+      function openParentCenter() {
+        if (STATE.parentOpen) return;
+        checkBreakOrNewDayReset();
+        STATE.parentOpen = true;
+        if (history.state && history.state.view === 'parent') {
+          history.replaceState({ view: 'parent' }, '');
+        } else {
+          history.pushState({ view: 'parent' }, '');
+        }
+        renderSettingsUI();
+        renderEyeUsed();
+        updateCacheSummary();
+        updateStorageEstimate();
+        DOM.parentBackdrop.classList.add('open');
+        DOM.parentBackdrop.setAttribute('aria-hidden', 'false');
+      }
+
+      function closeParentCenterUI() {
+        if (!STATE.parentOpen) return;
+        STATE.parentOpen = false;
+        DOM.parentBackdrop.classList.remove('open');
+        DOM.parentBackdrop.setAttribute('aria-hidden', 'true');
+      }
+
+      function requestCloseParentCenter() {
+        if (history.state && history.state.view === 'parent') {
+          history.back();
+        } else {
+          closeParentCenterUI();
+        }
+      }
+
+      /* =====================================================================
+       * Unified popstate (Android Back Gesture / Hardware Back)
+       * Never calls history.pushState inside popstate!
+       * ===================================================================== */
+      window.addEventListener('popstate', () => {
+        if (STATE.eye.locked) {
+          // Keep Eye-Rest Lock visible; do NOT close episode underneath
+          DOM.eyeLockOverlay.classList.add('open');
+          return;
+        }
+        if (STATE.parentOpen) {
+          closeParentCenterUI();
+          return;
+        }
+        if (STATE.currentEpisode) {
+          closeEpisodeUI();
+        }
+      });
+
+      /* =====================================================================
+       * Episode <-> Shell postMessage Receiver
+       * ===================================================================== */
+      window.addEventListener('message', (e) => {
+        if (!STATE.currentIframe || e.source !== STATE.currentIframe.contentWindow) return;
+        if (
+          window.location.origin &&
+          window.location.origin !== 'null' &&
+          e.origin &&
+          e.origin !== 'null' &&
+          e.origin !== window.location.origin
+        ) {
+          return;
+        }
+        const msg = e.data;
+        if (!msg || typeof msg !== 'object') return;
+
+        if (msg.type === 'EPISODE_READY') {
+          // Keep shellPaused strictly orthogonal to document.hidden (episode bridge tracks hiddenPaused independently)
+          postToEpisode({
+            type: 'SHELL_INIT',
+            settings: getEpisodeSettingsPayload(),
+            autoStart: true,
+            paused: STATE.eye.locked
+          });
+          return;
+        }
+
+        if (msg.type === 'EPISODE_COMPLETED' && STATE.currentEpisode) {
+          STATE.stars[STATE.currentEpisode.id] = true;
+          saveJson(STORAGE_KEYS.stars, STATE.stars);
+          renderStarCounter();
+          return;
+        }
+
+        if (msg.type === 'EPISODE_SETTINGS_CHANGED' && msg.settings) {
+          updateSettings(
+            {
+              ageMode: msg.settings.ageMode,
+              voiceEnabled: Boolean(msg.settings.voiceEnabled),
+              sfxEnabled: Boolean(msg.settings.sfxEnabled),
+              speechSlow: Boolean(msg.settings.speechSlow),
+              showSubtitles: Boolean(msg.settings.showSubtitles)
+            },
+            false
+          );
+        }
+      });
+
+      /* =====================================================================
+       * Visibility Change (Stop audio/SFX on hide; re-acquire WakeLock on wake)
+       * ===================================================================== */
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          ShellAudio.stop();
+          ShellSFX.suspendAll();
+          persistEye();
+        } else {
+          STATE.lastTickAt = Date.now();
+          const wasLocked = STATE.eye.locked;
+          checkBreakOrNewDayReset();
+          renderEyeUsed();
+          if (wasLocked && !STATE.eye.locked) {
+            unlockEyeRest();
+          } else if (STATE.eye.locked) {
+            lockEyeRest();
+          } else if (STATE.currentEpisode || STATE.bulkAbortController) {
+            acquireWakeLock();
+          }
+        }
+      });
+
+      /* =====================================================================
+       * Wire Up Controls & PWA Registration
+       * ===================================================================== */
+      bindLongPress(DOM.shellParentBtn, DOM.shellParentFill, DOM.shellParentToast, 1200, openParentCenter);
+      bindLongPress(DOM.homeHoldBtn, DOM.homeHoldFill, DOM.homeHoldToast, 700, requestReturnToShelf);
+
+      DOM.closeNoticeBtn.addEventListener('click', () => DOM.noticeBackdrop.classList.remove('open'));
+      DOM.noticeBackdrop.addEventListener('click', (e) => {
+        if (e.target === DOM.noticeBackdrop) DOM.noticeBackdrop.classList.remove('open');
+      });
+
+      DOM.loadingCancelBtn.addEventListener('click', requestReturnToShelf);
+      DOM.loadingRetryBtn.addEventListener('click', () => {
+        if (STATE.currentEpisode) openEpisode(STATE.currentEpisode);
+      });
+
+      DOM.closeParentBtn.addEventListener('click', requestCloseParentCenter);
+      DOM.parentBackdrop.addEventListener('click', (e) => {
+        if (e.target === DOM.parentBackdrop) requestCloseParentCenter();
+      });
+
+      DOM.cfgAge13.addEventListener('click', () => updateSettings({ ageMode: '1-3' }));
+      DOM.cfgAge35.addEventListener('click', () => updateSettings({ ageMode: '3-5' }));
+      DOM.cfgVoice.addEventListener('click', () => updateSettings({ voiceEnabled: !STATE.settings.voiceEnabled }));
+      DOM.cfgSfx.addEventListener('click', () => updateSettings({ sfxEnabled: !STATE.settings.sfxEnabled }));
+      DOM.cfgSlow.addEventListener('click', () => updateSettings({ speechSlow: !STATE.settings.speechSlow }));
+      DOM.cfgSub.addEventListener('click', () => updateSettings({ showSubtitles: !STATE.settings.showSubtitles }));
+
+      Array.from(DOM.eyeLimitGroup.querySelectorAll('button')).forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const mins = Number(btn.dataset.min);
+          updateSettings({ eyeLimitMin: mins }, false);
+          if (mins === 0 && STATE.eye.locked) unlockEyeRest();
+        });
+      });
+
+      DOM.resetEyeBtn.addEventListener('click', () => {
+        STATE.eye.usedSeconds = 0;
+        STATE.eye.locked = false;
+        STATE.eye.lastActiveAt = Date.now();
+        STATE.eye.dateKey = todayKey();
+        persistEye();
+        renderEyeUsed();
+      });
+
+      DOM.cacheAllBtn.addEventListener('click', runBulkCacheAll);
+      DOM.cancelCacheAllBtn.addEventListener('click', () => {
+        if (STATE.bulkAbortController) STATE.bulkAbortController.abort();
+      });
+      DOM.refreshCatalogBtn.addEventListener('click', async () => {
+        DOM.bulkStatusText.textContent = '正在检查最新绘本目录…';
+        const result = await loadCatalog(true);
+        if (result.ok && !result.fallback) {
+          DOM.bulkStatusText.textContent = '已同步最新目录，共 ' + STATE.episodes.length + ' 集。';
+        } else if (result.ok && result.fallback) {
+          DOM.bulkStatusText.textContent = '当前处于离线状态，已展示本地缓存目录（共 ' + STATE.episodes.length + ' 集）。';
+        } else {
+          DOM.bulkStatusText.textContent = '暂时无法连网检查更新，请稍后重试。';
+        }
+      });
+
+      // WeChat / QQ WebView detection
+      if (/MicroMessenger|QQ\//i.test(navigator.userAgent || '')) {
+        DOM.webviewBanner.classList.add('show');
+      }
+      DOM.dismissWebviewBanner.addEventListener('click', () => {
+        DOM.webviewBanner.classList.remove('show');
+      });
+
+      // Android PWA native install prompt
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        STATE.deferredInstallPrompt = e;
+        DOM.installBtnRow.style.display = 'flex';
+      });
+      DOM.installPwaBtn.addEventListener('click', async () => {
+        if (!STATE.deferredInstallPrompt) return;
+        const promptEvt = STATE.deferredInstallPrompt;
+        STATE.deferredInstallPrompt = null;
+        promptEvt.prompt();
+        try { await promptEvt.userChoice; } catch (e) {}
+        DOM.installBtnRow.style.display = 'none';
+      });
+
+      // Register Service Worker with updateViaCache: 'none' (no auto-reload mid-story!)
+      if ('serviceWorker' in navigator && window.isSecureContext) {
+        navigator.serviceWorker
+          .register('./sw.js', { updateViaCache: 'none' })
+          .catch(() => {});
+      }
+
+      // Boot sequence
+      checkBreakOrNewDayReset();
+      renderSettingsUI();
+      renderEyeUsed();
+      if (STATE.eye.locked) {
+        lockEyeRest();
+      }
+      requestPersistStorage();
+      loadCatalog(false);
+    })();
+  </script>
+</body>
+</html>

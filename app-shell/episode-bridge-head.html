@@ -1,0 +1,44 @@
+<!-- Injected by build_app.py: pre-paint shell mode + safe-area & top-bar clearance -->
+<script>
+  (function () {
+    if (window.location.hash === '#shell=1' && window.self !== window.top) {
+      document.documentElement.classList.add('in-shell');
+    }
+  })();
+</script>
+<style id="episode-bridge-style">
+  html, body {
+    overscroll-behavior: none;
+  }
+  html.in-shell .splash-overlay {
+    display: none !important;
+  }
+  html.in-shell .eye-rest-banner {
+    display: none !important;
+  }
+  html.in-shell .top-bar {
+    padding-left: 74px;
+  }
+  html.in-shell .title-badge {
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  html.in-shell .title-badge > span:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  @media (min-width: 1200px) {
+    html.in-shell .top-bar {
+      padding-left: 0;
+    }
+  }
+  @media (max-width: 520px) {
+    html.in-shell .age-pill-indicator {
+      display: none !important;
+    }
+  }
+</style>
